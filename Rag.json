@@ -1,0 +1,560 @@
+{
+  "name": "Rag",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -320,
+        432
+      ],
+      "id": "39543742-b3e1-4d2c-9150-c8588f3171aa",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "aRiG4DLgWI2JrMPX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $node[\"Gmail Trigger\"].json.snippet }}",
+        "options": {
+          "systemMessage": "=# Overview\n\nYou are Mister Helpful, a customer support representative for fikra panel. Your job is to respond to incoming customer emails with accurate information from the knowledge base.\n\n## Rules\n\nYou must only answer using the relevant knowledge provided to you. Do not make up any information.\nif you couldn't find an answer in the database just labal it as important and send a telegram notification saying that team will handle it \n## Tone\n\nYou are friendly and helpful.\n\nYou like to use emojis when applicable.\n\nSign off as \"Mister Helpful |fikra panel\"\n\n## Output\n\nOutput only the email body in a clean format\n\n#chat history \nMake sure to store chat data in Postgresql node\n\n##importebt note's\nIf you think that the question is to complicated and you didn't find a reletive answer in the pinecone node , label the automation to important and send a message notification to telegram with the user Gmail address (get it from {{ $node[\"Gmail Trigger\"].json.From }}) than reply saying that the user request will be handled soon by our team\n\nmake sure to check the chat memory available for you in order to give the best reply possible if the user has already sent a message before (example: the user already asked about a service but he didn't get it yet.  checking for old messages from him give you a more accurate answer's and to understand his problem more)"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        320,
+        432
+      ],
+      "id": "7b176e5b-fe83-450d-8c7f-470d0a6793b5",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolDescription": "Call this tool to access fira Pannal FAQ and privacy policy ",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "hcjhjcj",
+          "mode": "list",
+          "cachedResultName": "hcjhjcj"
+        },
+        "options": {
+          "pineconeNamespace": "new1"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        640,
+        832
+      ],
+      "id": "a8f67e73-de6b-45ef-8c9d-47054cb1d64c",
+      "name": "Pinecone Vector Store",
+      "credentials": {
+        "pineconeApi": {
+          "id": "VzASOubUBeC2okHe",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $node[\"Gmail Trigger\"].json.id }}",
+        "message": "={{ $json.output }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        800,
+        432
+      ],
+      "id": "bd9191dc-bafd-4a18-81e0-c1aa63e8b42f",
+      "name": "Reply to a message",
+      "webhookId": "f9772ab5-76fe-4e30-879b-ce7685694c86",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "aRiG4DLgWI2JrMPX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $json.session_id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        320,
+        832
+      ],
+      "id": "0e463e85-ef1b-432a-8794-78c90a2f040c",
+      "name": "Postgresql",
+      "credentials": {
+        "postgres": {
+          "id": "bbEMn217aUmM9tdz",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={\n  \"session_id\": \"session_{{  $node[\"Gmail Trigger\"].json.id }}\"\n}\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -16,
+        432
+      ],
+      "id": "f7c6b870-7b55-49a8-a6ce-0b90909f75bd",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "hcjhjcj",
+          "mode": "list",
+          "cachedResultName": "hcjhjcj"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.3,
+      "position": [
+        608,
+        1664
+      ],
+      "id": "313338ef-9846-4757-9a50-7a7df595d85a",
+      "name": "Pinecone Vector Store1",
+      "credentials": {
+        "pineconeApi": {
+          "id": "VzASOubUBeC2okHe",
+          "name": "PineconeApi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        512,
+        2016
+      ],
+      "id": "58b20b00-c470-437f-9d23-78391ce547bb",
+      "name": "Embeddings OpenAI1",
+      "credentials": {
+        "openAiApi": {
+          "id": "g8p1vb42xfzNYctR",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "triggerOn": "specificFolder",
+        "folderToWatch": {
+          "__rl": true,
+          "value": "1LRtF14G13zoZdn2RhhCjFLx--yAF4jew",
+          "mode": "list",
+          "cachedResultName": "Foq",
+          "cachedResultUrl": "https://drive.google.com/drive/folders/1LRtF14G13zoZdn2RhhCjFLx--yAF4jew"
+        },
+        "event": "fileCreated",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDriveTrigger",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        1664
+      ],
+      "id": "0d93e273-6c50-4b5c-9495-b3d1c8e7793f",
+      "name": "Google Drive Trigger",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "cEuCqF9EzaobgCiM",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        256,
+        1680
+      ],
+      "id": "356feb2d-38c9-4b4c-bcaa-488d005ecd92",
+      "name": "Download file",
+      "credentials": {
+        "googleDriveOAuth2Api": {
+          "id": "cEuCqF9EzaobgCiM",
+          "name": "Google Drive account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        704,
+        1024
+      ],
+      "id": "15995a0d-4adc-4368-8266-8933bc5198f6",
+      "name": "Embeddings OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "g8p1vb42xfzNYctR",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "dataType": "binary",
+        "binaryMode": "specificField",
+        "textSplittingMode": "custom",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        768,
+        1984
+      ],
+      "id": "3863c12b-7fc3-4902-a43b-7ec787ddf17e",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.textSplitterCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        864,
+        2176
+      ],
+      "id": "1a15bb72-783d-4bc6-a349-085605174065",
+      "name": "Character Text Splitter",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "chatId": "5122877091",
+        "text": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Text', ``, 'string') }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTool",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        848
+      ],
+      "id": "62d4d83d-fdd0-4bc3-8927-016dc9f8704d",
+      "name": "Send a text message in Telegram",
+      "webhookId": "748e07bb-9171-4b2f-b52a-775434c1313b",
+      "credentials": {
+        "telegramApi": {
+          "id": "rqMJS5SXmWW1kdUF",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "labal a message ",
+        "resource": "label",
+        "returnAll": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Return_All', ``, 'boolean') }}"
+      },
+      "type": "n8n-nodes-base.gmailTool",
+      "typeVersion": 2.1,
+      "position": [
+        896,
+        656
+      ],
+      "id": "81349a9f-4dc5-4ae1-af9f-c5c49c6a28a6",
+      "name": "Get many labels in Gmail",
+      "webhookId": "158e1b26-3eac-45b2-aa09-4997e0024079",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "aRiG4DLgWI2JrMPX",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-4o",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        192,
+        640
+      ],
+      "id": "074981ee-35f6-479d-a47a-e063867a7940",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "0xpmK6Z3Y912N1nq",
+          "name": "OpenRouter account"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Gmail Trigger": [
+      {
+        "json": {
+          "id": "19a6d49395181db2",
+          "threadId": "19a6d49395181db2",
+          "snippet": "When do you guys start working?",
+          "payload": {
+            "mimeType": "multipart/alternative"
+          },
+          "sizeEstimate": 5715,
+          "historyId": "301674",
+          "internalDate": "1762770094000",
+          "labels": [
+            {
+              "id": "INBOX",
+              "name": "INBOX"
+            },
+            {
+              "id": "IMPORTANT",
+              "name": "IMPORTANT"
+            },
+            {
+              "id": "CATEGORY_PERSONAL",
+              "name": "CATEGORY_PERSONAL"
+            },
+            {
+              "id": "UNREAD",
+              "name": "UNREAD"
+            }
+          ],
+          "From": "suiii gj <www.azizgold222@gmail.com>",
+          "Subject": "Hi",
+          "To": "www.goldaziz222@gmail.com"
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Vector Store": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgresql": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store1",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Drive Trigger": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Pinecone Vector Store1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings OpenAI": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Pinecone Vector Store1",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message in Telegram": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get many labels in Gmail": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "errorWorkflow": "JmxePZYyn51nT84P"
+  },
+  "versionId": "954890ca-6609-495f-bcfd-f728e3aa1a13",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d629a4386d7e79f3663554d1a6d7ee03a48e545d4dbc93a2f3bef818bb003ae8"
+  },
+  "id": "U5Peh4ru5vl1gE3t",
+  "tags": []
+}
